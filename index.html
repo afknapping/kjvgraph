@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KJV Cross-Reference Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --panel-bg: #ffffff;
+    --text: #2a2622;
+    --muted: #8a8378;
+    --accent: #8c1c1c;
+    --accent-bg: #fbe9a8;
+    --border: #e4ddcf;
+    --link: #1c5b8c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  #app {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .panel {
+    height: 100%;
+    overflow-y: auto;
+  }
+  #left {
+    width: 50%;
+    border-right: 1px solid var(--border);
+    background: var(--panel-bg);
+  }
+  #right {
+    width: 50%;
+    background: #fbfaf7;
+  }
+  .panel-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 32px 40px 80px;
+  }
+  .chip-row {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  h1.chapter-title {
+    font-size: 28px;
+    margin: 0 0 4px;
+  }
+  .url-bar {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    background: #efece3;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    display: inline-block;
+    margin-bottom: 24px;
+  }
+  .chapter-text {
+    font-size: 19px;
+    line-height: 1.85;
+  }
+  .verse {
+    cursor: default;
+  }
+  .verse .vnum {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    vertical-align: super;
+    margin-right: 2px;
+  }
+  .verse.clickable {
+    cursor: pointer;
+    border-radius: 3px;
+    transition: background-color .15s ease;
+  }
+  .verse.clickable:hover {
+    background: #f0e6c8;
+  }
+  .verse.clickable .vnum {
+    color: var(--accent);
+  }
+  .verse.highlighted {
+    background: var(--accent-bg);
+    box-shadow: 0 0 0 2px var(--accent-bg);
+  }
+  .hint-badge {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: #fff;
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* right panel */
+  #right .panel-inner { padding-top: 32px; }
+  .xref-header {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .xref-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .xref-verse {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .xref-source-text {
+    font-style: italic;
+    color: #55504a;
+    font-size: 15px;
+    margin-bottom: 20px;
+    padding-left: 12px;
+    border-left: 3px solid var(--border);
+  }
+  .xref-count {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .xref-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .xref-item {
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+  }
+  .xref-item .ref {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .xref-item .snippet {
+    font-size: 14.5px;
+    color: #4a463f;
+    margin-top: 2px;
+    line-height: 1.5;
+  }
+  .xref-item.clickable {
+    cursor: pointer;
+    background: #fff;
+    border-color: var(--border);
+  }
+  .xref-item.clickable .ref {
+    color: var(--link);
+  }
+  .xref-item.clickable:hover {
+    background: #eaf2f8;
+    border-color: var(--link);
+  }
+  .xref-item.inert {
+    opacity: .62;
+  }
+  .xref-item.inert .ref {
+    color: var(--text);
+  }
+  .empty-state {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    padding-top: 8px;
+  }
+  .empty-state code {
+    background: #efece3;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  .proto-banner {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    color: #a06a1a;
+    background: #fff4dd;
+    border: 1px solid #f0d9a8;
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin-bottom: 18px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left" class="panel"><div class="panel-inner" id="leftInner"></div></div>
+  <div id="right" class="panel"><div class="panel-inner" id="rightInner"></div></div>
+</div>
+
+<script>
+const DATA = {"chapters": {"genesis": {"1": [{"v": 1, "text": "In the beginning God created the heaven and the earth."}, {"v": 2, "text": "And the earth was without form, and void; and darkness was upon the face of the deep. And the Spirit of God moved upon the face of the waters."}, {"v": 3, "text": "And God said, Let there be light: and there was light."}, {"v": 4, "text": "And God saw the light, that it was good: and God divided the light from the darkness."}, {"v": 5, "text": "And God called the light Day, and the darkness he called Night. And the evening and the morning were the first day."}, {"v": 6, "text": "And God said, Let there be a firmament in the midst of the waters, and let it divide the waters from the waters."}, {"v": 7, "text": "And God made the firmament, and divided the waters which were under the firmament from the waters which were above the firmament: and it was so."}, {"v": 8, "text": "And God called the firmament Heaven. And the evening and the morning were the second day."}, {"v": 9, "text": "And God said, Let the waters under the heaven be gathered together unto one place, and let the dry land appear: and it was so."}, {"v": 10, "text": "And God called the dry land Earth; and the gathering together of the waters called he Seas: and God saw that it was good."}, {"v": 11, "text": "And God said, Let the earth bring forth grass, the herb yielding seed, and the fruit tree yielding fruit after his kind, whose seed is in itself, upon the earth: and it was so."}, {"v": 12, "text": "And the earth brought forth grass, and herb yielding seed after his kind, and the tree yielding fruit, whose seed was in itself, after his kind: and God saw that it was good."}, {"v": 13, "text": "And the evening and the morning were the third day."}, {"v": 14, "text": "And God said, Let there be lights in the firmament of the heaven to divide the day from the night; and let them be for signs, and for seasons, and for days, and years:"}, {"v": 15, "text": "And let them be for lights in the firmament of the heaven to give light upon the earth: and it was so."}, {"v": 16, "text": "And God made two great lights; the greater light to rule the day, and the lesser light to rule the night: he made the stars also."}, {"v": 17, "text": "And God set them in the firmament of the heaven to give light upon the earth,"}, {"v": 18, "text": "And to rule over the day and over the night, and to divide the light from the darkness: and God saw that it was good."}, {"v": 19, "text": "And the evening and the morning were the fourth day."}, {"v": 20, "text": "And God said, Let the waters bring forth abundantly the moving creature that hath life, and fowl that may fly above the earth in the open firmament of heaven."}, {"v": 21, "text": "And God created great whales, and every living creature that moveth, which the waters brought forth abundantly, after their kind, and every winged fowl after his kind: and God saw that it was good."}, {"v": 22, "text": "And God blessed them, saying, Be fruitful, and multiply, and fill the waters in the seas, and let fowl multiply in the earth."}, {"v": 23, "text": "And the evening and the morning were the fifth day."}, {"v": 24, "text": "And God said, Let the earth bring forth the living creature after his kind, cattle, and creeping thing, and beast of the earth after his kind: and it was so."}, {"v": 25, "text": "And God made the beast of the earth after his kind, and cattle after their kind, and every thing that creepeth upon the earth after his kind: and God saw that it was good."}, {"v": 26, "text": "And God said, Let us make man in our image, after our likeness: and let them have dominion over the fish of the sea, and over the fowl of the air, and over the cattle, and over all the earth, and over every creeping thing that creepeth upon the earth."}, {"v": 27, "text": "So God created man in his own image, in the image of God created he him; male and female created he them."}, {"v": 28, "text": "And God blessed them, and God said unto them, Be fruitful, and multiply, and replenish the earth, and subdue it: and have dominion over the fish of the sea, and over the fowl of the air, and over every living thing that moveth upon the earth."}, {"v": 29, "text": "And God said, Behold, I have given you every herb bearing seed, which is upon the face of all the earth, and every tree, in the which is the fruit of a tree yielding seed; to you it shall be for meat."}, {"v": 30, "text": "And to every beast of the earth, and to every fowl of the air, and to every thing that creepeth upon the earth, wherein there is life, I have given every green herb for meat: and it was so."}, {"v": 31, "text": "And God saw every thing that he had made, and, behold, it was very good. And the evening and the morning were the sixth day."}]}, "john": {"1": [{"v": 1, "text": "In the beginning was the Word, and the Word was with God, and the Word was God."}, {"v": 2, "text": "The same was in the beginning with God."}, {"v": 3, "text": "All things were made by him; and without him was not any thing made that was made."}, {"v": 4, "text": "In him was life; and the life was the light of men."}, {"v": 5, "text": "And the light shineth in darkness; and the darkness comprehended it not."}, {"v": 6, "text": "There was a man sent from God, whose name was John."}, {"v": 7, "text": "The same came for a witness, to bear witness of the Light, that all men through him might believe."}, {"v": 8, "text": "He was not that Light, but was sent to bear witness of that Light."}, {"v": 9, "text": "That was the true Light, which lighteth every man that cometh into the world."}, {"v": 10, "text": "He was in the world, and the world was made by him, and the world knew him not."}, {"v": 11, "text": "He came unto his own, and his own received him not."}, {"v": 12, "text": "But as many as received him, to them gave he power to become the sons of God, even to them that believe on his name:"}, {"v": 13, "text": "Which were born, not of blood, nor of the will of the flesh, nor of the will of man, but of God."}, {"v": 14, "text": "And the Word was made flesh, and dwelt among us, (and we beheld his glory, the glory as of the only begotten of the Father,) full of grace and truth."}, {"v": 15, "text": "John bare witness of him, and cried, saying, This was he of whom I spake, He that cometh after me is preferred before me: for he was before me."}, {"v": 16, "text": "And of his fulness have all we received, and grace for grace."}, {"v": 17, "text": "For the law was given by Moses, but grace and truth came by Jesus Christ."}, {"v": 18, "text": "No man hath seen God at any time; the only begotten Son, which is in the bosom of the Father, he hath declared him."}, {"v": 19, "text": "And this is the record of John, when the Jews sent priests and Levites from Jerusalem to ask him, Who art thou?"}, {"v": 20, "text": "And he confessed, and denied not; but confessed, I am not the Christ."}, {"v": 21, "text": "And they asked him, What then? Art thou Elias? And he saith, I am not. Art thou that prophet? And he answered, No."}, {"v": 22, "text": "Then said they unto him, Who art thou? that we may give an answer to them that sent us. What sayest thou of thyself?"}, {"v": 23, "text": "He said, I am the voice of one crying in the wilderness, Make straight the way of the Lord, as said the prophet Esaias."}, {"v": 24, "text": "And they which were sent were of the Pharisees."}, {"v": 25, "text": "And they asked him, and said unto him, Why baptizest thou then, if thou be not that Christ, nor Elias, neither that prophet?"}, {"v": 26, "text": "John answered them, saying, I baptize with water: but there standeth one among you, whom ye know not;"}, {"v": 27, "text": "He it is, who coming after me is preferred before me, whose shoe’s latchet I am not worthy to unloose."}, {"v": 28, "text": "These things were done in Bethabara beyond Jordan, where John was baptizing."}, {"v": 29, "text": "The next day John seeth Jesus coming unto him, and saith, Behold the Lamb of God, which taketh away the sin of the world."}, {"v": 30, "text": "This is he of whom I said, After me cometh a man which is preferred before me: for he was before me."}, {"v": 31, "text": "And I knew him not: but that he should be made manifest to Israel, therefore am I come baptizing with water."}, {"v": 32, "text": "And John bare record, saying, I saw the Spirit descending from heaven like a dove, and it abode upon him."}, {"v": 33, "text": "And I knew him not: but he that sent me to baptize with water, the same said unto me, Upon whom thou shalt see the Spirit descending, and remaining on him, the same is he which baptizeth with the Holy Ghost."}, {"v": 34, "text": "And I saw, and bare record that this is the Son of God."}, {"v": 35, "text": "Again the next day after John stood, and two of his disciples;"}, {"v": 36, "text": "And looking upon Jesus as he walked, he saith, Behold the Lamb of God!"}, {"v": 37, "text": "And the two disciples heard him speak, and they followed Jesus."}, {"v": 38, "text": "Then Jesus turned, and saw them following, and saith unto them, What seek ye? They said unto him, Rabbi, (which is to say, being interpreted, Master,) where dwellest thou?"}, {"v": 39, "text": "He saith unto them, Come and see. They came and saw where he dwelt, and abode with him that day: for it was about the tenth hour."}, {"v": 40, "text": "One of the two which heard John speak, and followed him, was Andrew, Simon Peter’s brother."}, {"v": 41, "text": "He first findeth his own brother Simon, and saith unto him, We have found the Messias, which is, being interpreted, the Christ."}, {"v": 42, "text": "And he brought him to Jesus. And when Jesus beheld him, he said, Thou art Simon the son of Jona: thou shalt be called Cephas, which is by interpretation, A stone."}, {"v": 43, "text": "The day following Jesus would go forth into Galilee, and findeth Philip, and saith unto him, Follow me."}, {"v": 44, "text": "Now Philip was of Bethsaida, the city of Andrew and Peter."}, {"v": 45, "text": "Philip findeth Nathanael, and saith unto him, We have found him, of whom Moses in the law, and the prophets, did write, Jesus of Nazareth, the son of Joseph."}, {"v": 46, "text": "And Nathanael said unto him, Can there any good thing come out of Nazareth? Philip saith unto him, Come and see."}, {"v": 47, "text": "Jesus saw Nathanael coming to him, and saith of him, Behold an Israelite indeed, in whom is no guile!"}, {"v": 48, "text": "Nathanael saith unto him, Whence knowest thou me? Jesus answered and said unto him, Before that Philip called thee, when thou wast under the fig tree, I saw thee."}, {"v": 49, "text": "Nathanael answered and saith unto him, Rabbi, thou art the Son of God; thou art the King of Israel."}, {"v": 50, "text": "Jesus answered and said unto him, Because I said unto thee, I saw thee under the fig tree, believest thou? thou shalt see greater things than these."}, {"v": 51, "text": "And he saith unto him, Verily, verily, I say unto you, Hereafter ye shall see heaven open, and the angels of God ascending and descending upon the Son of man."}]}}, "verseText": {"1 Chronicles 16:26": "For all the gods of the people are idols: but the LORD made the heavens.", "1 Corinthians 8:6": "But to us there is but one God, the Father, of whom are all things, and we in him; and one Lord Jesus Christ, by whom are all things, and we by him.", "1 John 1:1": "That which was from the beginning, which we have heard, which we have seen with our eyes, which we have looked upon, and our hands have handled, of the Word of life;", "1 John 1:1-2": "That which was from the beginning, which we have heard, which we have seen with our eyes, which we have looked upon, and our hands have handled, of the Word of life; (For the life was manifested, and we have seen it, and bear witness, and shew unto you that eternal life, which was with the Father, and was manifested unto us;)", "1 John 5:20": "And we know that the Son of God is come, and hath given us an understanding, that we may know him that is true, and we are in him that is true, even in his Son Jesus Christ. This is the true God, and eternal life.", "1 John 5:7": "For there are three that bear record in heaven, the Father, the Word, and the Holy Ghost: and these three are one.", "1 Timothy 3:16": "And without controversy great is the mystery of godliness: God was manifest in the flesh, justified in the Spirit, seen of angels, preached unto the Gentiles, believed on in the world, received up into glory.", "2 Peter 1:1": "Simon Peter, a servant and an apostle of Jesus Christ, to them that have obtained like precious faith with us through the righteousness of God and our Saviour Jesus Christ:", "2 Peter 3:5": "For this they willingly are ignorant of, that by the word of God the heavens were of old, and the earth standing out of the water and in the water:", "Acts 14:15": "And saying, Sirs, why do ye these things? We also are men of like passions with you, and preach unto you that ye should turn from these vanities unto the living God, which made heaven, and earth, and the sea, and all things that are therein:", "Acts 17:24": "God that made the world and all things therein, seeing that he is Lord of heaven and earth, dwelleth not in temples made with hands;", "Acts 4:24": "And when they heard that, they lifted up their voice to God with one accord, and said, Lord, thou art God, which hast made heaven, and earth, and the sea, and all that in them is:", "Colossians 1:16-17": "For by him were all things created, that are in heaven, and that are in earth, visible and invisible, whether they be thrones, or dominions, or principalities, or powers: all things were created by him, and for him: And he is before all things, and by him all things consist.", "Colossians 1:17": "And he is before all things, and by him all things consist.", "Ecclesiastes 12:1": "Remember now thy Creator in the days of thy youth, while the evil days come not, nor the years draw nigh, when thou shalt say, I have no pleasure in them;", "Ephesians 3:9": "And to make all men see what is the fellowship of the mystery, which from the beginning of the world hath been hid in God, who created all things by Jesus Christ:", "Exodus 20:11": "For in six days the LORD made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the LORD blessed the sabbath day, and hallowed it.", "Exodus 31:18": "And he gave unto Moses, when he had made an end of communing with him upon mount Sinai, two tables of testimony, tables of stone, written with the finger of God.", "Genesis 1:1": "In the beginning God created the heaven and the earth.", "Hebrews 11:3": "Through faith we understand that the worlds were framed by the word of God, so that things which are seen were not made of things which do appear.", "Hebrews 13:8": "Jesus Christ the same yesterday, and to day, and for ever.", "Hebrews 1:10": "And, Thou, Lord, in the beginning hast laid the foundation of the earth; and the heavens are the works of thine hands:", "Hebrews 1:2": "Hath in these last days spoken unto us by his Son, whom he hath appointed heir of all things, by whom also he made the worlds;", "Hebrews 1:8-13": "But unto the Son he saith, Thy throne, O God, is for ever and ever: a sceptre of righteousness is the sceptre of thy kingdom. Thou hast loved righteousness, and hated iniquity; therefore God, even thy God, hath anointed thee with the oil of gladness above thy fellows. And, Thou, Lord, in the beginning hast laid the foundation of the earth; and the heavens are the works of thine hands: They shall perish; but thou remainest; and they all shall wax old as doth a garment; And as a vesture shalt thou fold them up, and they shall be changed: but thou art the same, and thy years shall not fail. But to which of the angels said he at any time, Sit on my right hand, until I make thine enemies thy footstool?", "Hebrews 3:4": "For every house is builded by some man; but he that built all things is God.", "Hebrews 7:3": "Without father, without mother, without descent, having neither beginning of days, nor end of life; but made like unto the Son of God; abideth a priest continually.", "Revelation 4:11": "Thou art worthy, O Lord, to receive glory and honour and power: for thou hast created all things, and for thy pleasure they are and were created.", "Romans 11:36": "For of him, and through him, and to him, are all things: to whom be glory for ever. Amen.", "Romans 1:19-20": "Because that which may be known of God is manifest in them; for God hath shewed it unto them. For the invisible things of him from the creation of the world are clearly seen, being understood by the things that are made, even his eternal power and Godhead; so that they are without excuse:", "Romans 9:5": "Whose are the fathers, and of whom as concerning the flesh Christ came, who is over all, God blessed for ever. Amen.", "Titus 2:13": "Looking for that blessed hope, and the glorious appearing of the great God and our Saviour Jesus Christ;", "Zechariah 12:1": "The burden of the word of the LORD for Israel, saith the LORD, which stretcheth forth the heavens, and layeth the foundation of the earth, and formeth the spirit of man within him.", "Isaiah 37:16": "O LORD of hosts, God of Israel, that dwellest between the cherubims, thou art the God, even thou alone, of all the kingdoms of the earth: thou hast made heaven and earth.", "Isaiah 40:26": "Lift up your eyes on high, and behold who hath created these things, that bringeth out their host by number: he calleth them all by names by the greatness of his might, for that he is strong in power; not one faileth.", "Isaiah 40:28": "Hast thou not known? hast thou not heard, that the everlasting God, the LORD, the Creator of the ends of the earth, fainteth not, neither is weary? there is no searching of his understanding.", "Isaiah 40:9-11": "O Zion, that bringest good tidings, get thee up into the high mountain; O Jerusalem, that bringest good tidings, lift up thy voice with strength; lift it up, be not afraid; say unto the cities of Judah, Behold your God! Behold, the Lord GOD will come with strong hand, and his arm shall rule for him: behold, his reward is with him, and his work before him. He shall feed his flock like a shepherd: he shall gather the lambs with his arm, and carry them in his bosom, and shall gently lead those that are with young.", "Isaiah 42:5": "Thus saith God the LORD, he that created the heavens, and stretched them out; he that spread forth the earth, and that which cometh out of it; he that giveth breath unto the people upon it, and spirit to them that walk therein:", "Isaiah 44:24": "Thus saith the LORD, thy redeemer, and he that formed thee from the womb, I am the LORD that maketh all things; that stretcheth forth the heavens alone; that spreadeth abroad the earth by myself;", "Isaiah 45:18": "For thus saith the LORD that created the heavens; God himself that formed the earth and made it; he hath established it, he created it not in vain, he formed it to be inhabited: I am the LORD; and there is none else.", "Isaiah 51:13": "And forgettest the LORD thy maker, that hath stretched forth the heavens, and laid the foundations of the earth; and hast feared continually every day because of the fury of the oppressor, as if he were ready to destroy? and where is the fury of the oppressor?", "Isaiah 51:16": "And I have put my words in thy mouth, and I have covered thee in the shadow of mine hand, that I may plant the heavens, and lay the foundations of the earth, and say unto Zion, Thou art my people.", "Isaiah 65:17": "For, behold, I create new heavens and a new earth: and the former shall not be remembered, nor come into mind.", "Isaiah 7:14": "Therefore the Lord himself shall give you a sign; Behold, a virgin shall conceive, and bear a son, and shall call his name Immanuel.", "Isaiah 9:6": "For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.", "Jeremiah 10:12": "He hath made the earth by his power, he hath established the world by his wisdom, and hath stretched out the heavens by his discretion.", "Jeremiah 32:17": "Ah Lord GOD! behold, thou hast made the heaven and the earth by thy great power and stretched out arm, and there is nothing too hard for thee:", "Jeremiah 51:15": "He hath made the earth by his power, he hath established the world by his wisdom, and hath stretched out the heaven by his understanding.", "Job 26:13": "By his spirit he hath garnished the heavens; his hand hath formed the crooked serpent.", "Job 38:4": "Where wast thou when I laid the foundations of the earth? declare, if thou hast understanding.", "John 10:30-33": "I and my Father are one. Then the Jews took up stones again to stone him. Jesus answered them, Many good works have I shewed you from my Father; for which of those works do ye stone me? The Jews answered him, saying, For a good work we stone thee not; but for blasphemy; and because that thou, being a man, makest thyself God.", "John 16:28": "I came forth from the Father, and am come into the world: again, I leave the world, and go to the Father.", "John 17:5": "And now, O Father, glorify thou me with thine own self with the glory which I had with thee before the world was.", "John 1:1-3": "In the beginning was the Word, and the Word was with God, and the Word was God. The same was in the beginning with God. All things were made by him; and without him was not any thing made that was made.", "John 1:14": "And the Word was made flesh, and dwelt among us, (and we beheld his glory, the glory as of the only begotten of the Father,) full of grace and truth.", "John 1:18": "No man hath seen God at any time; the only begotten Son, which is in the bosom of the Father, he hath declared him.", "John 1:2": "The same was in the beginning with God.", "John 20:28": "And Thomas answered and said unto him, My Lord and my God.", "Mark 13:19": "For in those days shall be affliction, such as was not from the beginning of the creation which God created unto this time, neither shall be.", "Matthew 11:25": "At that time Jesus answered and said, I thank thee, O Father, Lord of heaven and earth, because thou hast hid these things from the wise and prudent, and hast revealed them unto babes.", "Matthew 1:23": "Behold, a virgin shall be with child, and shall bring forth a son, and they shall call his name Emmanuel, which being interpreted is, God with us.", "Nehemiah 9:6": "Thou, even thou, art LORD alone; thou hast made heaven, the heaven of heavens, with all their host, the earth, and all things that are therein, the seas, and all that is therein, and thou preservest them all; and the host of heaven worshippeth thee.", "Philippians 2:6": "Who, being in the form of God, thought it not robbery to be equal with God:", "Proverbs 16:4": "The LORD hath made all things for himself: yea, even the wicked for the day of evil.", "Proverbs 3:19": "The LORD by wisdom hath founded the earth; by understanding hath he established the heavens.", "Proverbs 8:22-30": "The LORD possessed me in the beginning of his way, before his works of old. I was set up from everlasting, from the beginning, or ever the earth was. When there were no depths, I was brought forth; when there were no fountains abounding with water. Before the mountains were settled, before the hills was I brought forth: While as yet he had not made the earth, nor the fields, nor the highest part of the dust of the world. When he prepared the heavens, I was there: when he set a compass upon the face of the depth: When he established the clouds above: when he strengthened the fountains of the deep: When he gave to the sea his decree, that the waters should not pass his commandment: when he appointed the foundations of the earth: Then I was by him, as one brought up with him: and I was daily his delight, rejoicing always before him;", "Proverbs 8:22-31": "The LORD possessed me in the beginning of his way, before his works of old. I was set up from everlasting, from the beginning, or ever the earth was. When there were no depths, I was brought forth; when there were no fountains abounding with water. Before the mountains were settled, before the hills was I brought forth: While as yet he had not made the earth, nor the fields, nor the highest part of the dust of the world. When he prepared the heavens, I was there: when he set a compass upon the face of the depth: When he established the clouds above: when he strengthened the fountains of the deep: When he gave to the sea his decree, that the waters should not pass his commandment: when he appointed the foundations of the earth: Then I was by him, as one brought up with him: and I was daily his delight, rejoicing always before him; Rejoicing in the habitable part of his earth; and my delights were with the sons of men.", "Psalm 102:25": "Of old hast thou laid the foundation of the earth: and the heavens are the work of thy hands.", "Psalm 104:24": "O LORD, how manifold are thy works! in wisdom hast thou made them all: the earth is full of thy riches.", "Psalm 104:30": "Thou sendest forth thy spirit, they are created: and thou renewest the face of the earth.", "Psalm 115:15": "Ye are blessed of the LORD which made heaven and earth.", "Psalm 121:2": "My help cometh from the LORD, which made heaven and earth.", "Psalm 124:8": "Our help is in the name of the LORD, who made heaven and earth.", "Psalm 134:3": "The LORD that made heaven and earth bless thee out of Zion.", "Psalm 136:5": "To him that by wisdom made the heavens: for his mercy endureth for ever.", "Psalm 146:6": "Which made heaven, and earth, the sea, and all that therein is: which keepeth truth for ever:", "Psalm 148:4-5": "Praise him, ye heavens of heavens, and ye waters that be above the heavens. Let them praise the name of the LORD: for he commanded, and they were created.", "Psalm 33:6": "By the word of the LORD were the heavens made; and all the host of them by the breath of his mouth.", "Psalm 33:9": "For he spake, and it was done; he commanded, and it stood fast.", "Psalm 45:6": "Thy throne, O God, is for ever and ever: the sceptre of thy kingdom is a right sceptre.", "Psalm 89:11-12": "The heavens are thine, the earth also is thine: as for the world and the fulness thereof, thou hast founded them. The north and the south thou hast created them: Tabor and Hermon shall rejoice in thy name.", "Psalm 8:3": "When I consider thy heavens, the work of thy fingers, the moon and the stars, which thou hast ordained;", "Psalm 90:2": "Before the mountains were brought forth, or ever thou hadst formed the earth and the world, even from everlasting to everlasting, thou art God.", "Psalm 96:5": "For all the gods of the nations are idols: but the LORD made the heavens.", "Revelation 10:6": "And sware by him that liveth for ever and ever, who created heaven, and the things that therein are, and the earth, and the things that therein are, and the sea, and the things which are therein, that there should be time no longer:", "Revelation 14:7": "Saying with a loud voice, Fear God, and give glory to him; for the hour of his judgment is come: and worship him that made heaven, and earth, and the sea, and the fountains of waters.", "Revelation 19:13": "And he was clothed with a vesture dipped in blood: and his name is called The Word of God.", "Revelation 1:11": "Saying, I am Alpha and Omega, the first and the last: and, What thou seest, write in a book, and send it unto the seven churches which are in Asia; unto Ephesus, and unto Smyrna, and unto Pergamos, and unto Thyatira, and unto Sardis, and unto Philadelphia, and unto Laodicea.", "Revelation 1:17": "And when I saw him, I fell at his feet as dead. And he laid his right hand upon me, saying unto me, Fear not; I am the first and the last:", "Revelation 1:2": "Who bare record of the word of God, and of the testimony of Jesus Christ, and of all things that he saw.", "Revelation 1:8": "I am Alpha and Omega, the beginning and the ending, saith the Lord, which is, and which was, and which is to come, the Almighty.", "Revelation 21:6": "And he said unto me, It is done. I am Alpha and Omega, the beginning and the end. I will give unto him that is athirst of the fountain of the water of life freely.", "Revelation 22:13": "I am Alpha and Omega, the beginning and the end, the first and the last.", "Revelation 2:8": "And unto the angel of the church in Smyrna write; These things saith the first and the last, which was dead, and is alive;", "Revelation 3:14": "And unto the angel of the church of the Laodiceans write; These things saith the Amen, the faithful and true witness, the beginning of the creation of God;"}, "crossrefs": {"genesis:1:1": {"label": "Genesis 1:1", "refs": ["John 1:1-3", "Hebrews 11:3", "Isaiah 45:18", "Revelation 4:11", "Hebrews 1:10", "Colossians 1:16-17", "Isaiah 42:5", "Exodus 20:11", "Job 38:4", "Acts 17:24", "2 Peter 3:5", "Nehemiah 9:6", "Isaiah 44:24", "Jeremiah 32:17", "Jeremiah 51:15", "Proverbs 3:19", "Psalm 33:9", "Psalm 115:15", "Revelation 14:7", "Acts 14:15", "Psalm 136:5", "Jeremiah 10:12", "Proverbs 8:22-30", "Psalm 8:3", "1 Corinthians 8:6", "Psalm 102:25", "Psalm 124:8", "Hebrews 3:4", "Psalm 33:6", "Hebrews 1:2", "Zechariah 12:1", "Isaiah 40:28", "Proverbs 16:4", "Psalm 121:2", "Psalm 104:24", "Isaiah 37:16", "Psalm 89:11-12", "Revelation 10:6", "Romans 11:36", "Acts 4:24", "Psalm 96:5", "Psalm 90:2", "Isaiah 51:16", "Revelation 22:13", "Psalm 146:6", "Psalm 134:3", "Psalm 104:30", "1 John 1:1", "Romans 1:19-20", "Isaiah 40:26", "Psalm 148:4-5", "Revelation 21:6", "Mark 13:19", "1 Chronicles 16:26", "Isaiah 65:17", "Isaiah 51:13", "Ephesians 3:9", "Revelation 3:14", "Job 26:13", "Ecclesiastes 12:1", "Matthew 11:25", "Exodus 31:18"], "clickable": ["John 1:1-3"]}, "john:1:1-3": {"label": "John 1:1-3", "refs": ["Genesis 1:1", "John 17:5", "Revelation 19:13", "Colossians 1:17", "John 1:14", "1 John 1:1-2", "Revelation 22:13", "John 1:2", "Revelation 1:8", "John 10:30-33", "Proverbs 8:22-31", "Philippians 2:6", "Matthew 1:23", "Isaiah 9:6", "Revelation 21:6", "Hebrews 13:8", "Isaiah 7:14", "1 John 5:20", "1 Timothy 3:16", "Hebrews 1:8-13", "John 16:28", "Revelation 1:17", "John 20:28", "Titus 2:13", "Revelation 1:2", "Hebrews 7:3", "John 1:18", "Revelation 3:14", "Ephesians 3:9", "Romans 9:5", "1 John 5:7", "Revelation 2:8", "2 Peter 1:1", "Psalm 45:6", "Isaiah 40:9-11", "Revelation 1:11"], "clickable": ["Genesis 1:1"]}}};
+
+const BOOK_LABEL = { genesis: "Genesis", john: "John" };
+
+function refKey(book, chapter) { return book + ":" + chapter; }
+
+function parseRefLabel(label) {
+  // "John 1:1-3" -> {book:"john", chapter:"1", range:"1-3"}
+  const m = label.match(/^(.*)\s+(\d+):(\d+(?:-\d+)?)$/);
+  if (!m) return null;
+  const bookName = m[1].trim().toLowerCase();
+  return { book: bookName, chapter: m[2], range: m[3] };
+}
+
+function rangeToSet(range) {
+  const parts = range.split("-").map(Number);
+  const start = parts[0], end = parts[1] === undefined ? parts[0] : parts[1];
+  const set = new Set();
+  for (let i = start; i <= end; i++) set.add(i);
+  return set;
+}
+
+let state = { book: "genesis", chapter: "1", range: null };
+let simulatedUrl = "/genesis/1";
+
+function navigate(book, chapter, range) {
+  state = { book, chapter, range };
+  simulatedUrl = "/" + book + "/" + chapter + (range ? "#" + range : "");
+  render();
+}
+
+function renderChapter() {
+  const el = document.getElementById("leftInner");
+  const chapterVerses = (DATA.chapters[state.book] || {})[state.chapter] || [];
+  const highlightSet = state.range ? rangeToSet(state.range) : new Set();
+
+  const clickableKey = refKey(state.book, state.chapter);
+  const isGenesis = state.book === "genesis" && state.chapter === "1";
+  const isJohn = state.book === "john" && state.chapter === "1";
+
+  let html = "";
+  html += `<div class="chip-row">Book of ${BOOK_LABEL[state.book] || state.book}</div>`;
+  html += `<h1 class="chapter-title">${BOOK_LABEL[state.book] || state.book} ${state.chapter}</h1>`;
+  html += `<div class="url-bar">${simulatedUrl}</div>`;
+  html += `<div class="chapter-text">`;
+
+  for (const v of chapterVerses) {
+    let clickable = false;
+    let clickTarget = null; // {label, book, chapter, range}
+    if (isGenesis && v.v === 1) {
+      clickable = true;
+      clickTarget = { label: "Genesis 1:1", book: "genesis", chapter: "1", range: "1" };
+    }
+    if (isJohn && v.v >= 1 && v.v <= 3) {
+      clickable = true;
+      clickTarget = { label: "John 1:1-3", book: "john", chapter: "1", range: "1-3" };
+    }
+    const highlighted = highlightSet.has(v.v);
+    const cls = ["verse"];
+    if (clickable) cls.push("clickable");
+    if (highlighted) cls.push("highlighted");
+
+    const badge = clickable && (v.v === 1) ? `<span class="hint-badge">try me</span>` : "";
+    const dataAttr = clickTarget
+      ? `data-label="${clickTarget.label}" data-book="${clickTarget.book}" data-chapter="${clickTarget.chapter}" data-range="${clickTarget.range}"`
+      : "";
+
+    html += `<span class="${cls.join(" ")}" ${dataAttr}><span class="vnum">${v.v}</span>${escapeHtml(v.text)}${badge} </span>`;
+  }
+  html += `</div>`;
+  el.innerHTML = html;
+
+  el.querySelectorAll(".verse.clickable").forEach(node => {
+    node.addEventListener("click", () => {
+      navigate(node.dataset.book, node.dataset.chapter, node.dataset.range);
+    });
+  });
+}
+
+function renderCrossRefs() {
+  const el = document.getElementById("rightInner");
+  if (!state.range) {
+    el.innerHTML = `<div class="empty-state">
+      No verse selected yet.<br><br>
+      Click the highlighted verse on the left (<code>Genesis 1:1</code>) to load its cross references here.
+    </div>`;
+    return;
+  }
+
+  const key = refKey(state.book, state.chapter) + ":" + state.range;
+  const entry = DATA.crossrefs[key];
+
+  if (!entry) {
+    el.innerHTML = `<div class="empty-state">
+      This is a rough prototype &mdash; only <code>Genesis 1:1</code> and <code>John 1:1-3</code>
+      have real cross-reference data wired up. No data for <code>${key}</code>.
+    </div>`;
+    return;
+  }
+
+  let html = "";
+  html += `<div class="proto-banner">Prototype: only entries in bold blue are wired up. All other entries mirror real openbible.info data but aren't clickable here.</div>`;
+  html += `<div class="xref-header">
+    <div class="xref-title">Cross references for</div>
+    <div class="xref-verse">${entry.label}</div>
+    <div class="xref-source-text">&ldquo;${escapeHtml(DATA.verseText[entry.label] || "")}&rdquo;</div>
+  </div>`;
+  html += `<div class="xref-count">${entry.refs.length} cross references</div>`;
+  html += `<div class="xref-list">`;
+  for (const ref of entry.refs) {
+    const clickable = entry.clickable.includes(ref);
+    const snippet = DATA.verseText[ref] || "";
+    const cls = clickable ? "xref-item clickable" : "xref-item inert";
+    const dataAttr = clickable ? `data-label="${ref}"` : "";
+    html += `<div class="${cls}" ${dataAttr}>
+      <div class="ref">${ref}</div>
+      <div class="snippet">${escapeHtml(snippet)}</div>
+    </div>`;
+  }
+  html += `</div>`;
+  el.innerHTML = html;
+
+  el.querySelectorAll(".xref-item.clickable").forEach(node => {
+    node.addEventListener("click", () => {
+      const label = node.dataset.label;
+      const target = parseRefLabel(label);
+      if (target) navigate(target.book, target.chapter, target.range);
+    });
+  });
+}
+
+function render() {
+  renderChapter();
+  renderCrossRefs();
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+render();
+</script>
+</body>
+</html>
